@@ -7,15 +7,20 @@ const {
   deleteStudent,
 } = require("../controllers/studentController");
 const { validateStudent } = require("../middleware/validate_student.middleware");
+const upload = require("../middleware/updatemiddleware");
 
 const router = express.Router();
+const profileUpload = upload.fields([
+  { name: "profile", maxCount: 1 },
+  { name: "Profile", maxCount: 1 },
+]);
 
-router.route("/").get(getStudents).post(validateStudent, createStudent);
+router.route("/").get(getStudents).post(profileUpload, validateStudent, createStudent);
 router
   .route("/:id")
   .get(getStudentById)
-  .put(validateStudent, updateStudent)
-  .patch(updateStudent)
+  .put(profileUpload, validateStudent, updateStudent)
+  .patch(profileUpload, updateStudent)
   .delete(deleteStudent);
 
 module.exports = router;

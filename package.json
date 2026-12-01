@@ -15,6 +15,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "start": "npm --prefix studentAPI start",
+    "dev": "npm --prefix studentAPI run dev",
+    "react:dev": "npm --prefix react/react-proj run dev",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

@@ -31,6 +31,20 @@ const error_handler = (err, req, res, next) => {
     });
   }
 
+  if (err.name === "MulterError") {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid multipart upload",
+    });
+  }
+
+  if (err.name === "TimeoutError") {
+    return res.status(504).json({
+      success: false,
+      message: "Image upload timed out. Try a smaller image.",
+    });
+  }
+
   console.error(err);
   const statusCode = err.statusCode || 500;
   res.status(statusCode).json({

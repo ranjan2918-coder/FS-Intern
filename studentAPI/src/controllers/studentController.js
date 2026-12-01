@@ -1,6 +1,20 @@
-const Student = require("../models/Student");
+const Student = require("../models/students.model");
+const cloudinary = require("../config/cloudinary");
 
 const ALLOWED_FIELDS = ["name", "course", "year", "email", "age", "phone"];
+
+function uploadProfile(buffer) {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: "student_profiles", resource_type: "image" },
+      (error, result) => {
+        if (error) reject(error);
+        else resolve({ url: result.secure_url, publicId: result.public_id });
+      },
+    );
+    stream.end(buffer);
+  });
+}
 
 function pickStudentFields(body = {}) {
   const data = {};
@@ -34,7 +48,16 @@ async function getStudentById(req, res) {
 }
 
 async function createStudent(req, res) {
-  const student = await Student.create(pickStudentFields(req.body));
+  const profileFile = req.files?.profile?.[0] || req.files?.Profile?.[0];
+  if (!profileFile) {
+    return res.status(400).json({ success: false, message: "Profile image is required. Use the file field name 'profile' or 'Profile'." });
+  }
+
+  const profile = await uploadProfile(profileFile.buffer);
+  const student = await Student.create({
+    ...pickStudentFields(req.body),
+    profile,
+  });
   res.status(201).json({ success: true, data: student });
 }
 

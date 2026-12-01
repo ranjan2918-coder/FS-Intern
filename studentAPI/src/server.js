@@ -21,6 +21,7 @@ app.use(
   }),
 );
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use(requestLogger);
 
 app.get("/", (req, res) => {
@@ -32,6 +33,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/students", studentRoutes);
+app.use("/", studentRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
