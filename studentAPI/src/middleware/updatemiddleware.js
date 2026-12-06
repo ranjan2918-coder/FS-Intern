@@ -11,7 +11,9 @@ const fileFilter = (req, file, cb) => {
     const allowed_mime_types = ['image/jpeg', 'image/png', 'image/webp'];
 
     if (!allowed_extensions.includes(ext) || !allowed_mime_types.includes(file.mimetype)) {
-        return cb(new Error('Only image files are allowed!'));
+        const err = new Error('Only JPG, JPEG, PNG, and WEBP images are allowed.');
+        err.statusCode = 400;
+        return cb(err);
     }
 
     cb(null, true);

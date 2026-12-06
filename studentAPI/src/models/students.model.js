@@ -41,14 +41,18 @@ const studentSchema = new mongoose.Schema(
       trim: true,
       match: [/^[0-9]{10}$/, "Phone number must be exactly 10 digits"],
     },
+    profile_image: {
+      type: String,
+      default: "",
+    },
     profile: {
       url: {
         type: String,
-        required: [true, "Profile image URL is required"],
+        default: "",
       },
       publicId: {
         type: String,
-        required: [true, "Profile image public ID is required"],
+        default: "",
       },
     },
   },

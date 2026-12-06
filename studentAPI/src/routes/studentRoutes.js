@@ -11,6 +11,7 @@ const upload = require("../middleware/updatemiddleware");
 
 const router = express.Router();
 const profileUpload = upload.fields([
+  { name: "profile_image", maxCount: 1 },
   { name: "profile", maxCount: 1 },
   { name: "Profile", maxCount: 1 },
 ]);

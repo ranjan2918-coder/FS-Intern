@@ -3,6 +3,16 @@ const cloudinary = require("../config/cloudinary");
 
 const ALLOWED_FIELDS = ["name", "course", "year", "email", "age", "phone"];
 
+function getUploadedProfileFile(req) {
+  return (
+    req.files?.profile_image?.[0] ||
+    req.files?.profile?.[0] ||
+    req.files?.Profile?.[0] ||
+    req.file ||
+    null
+  );
+}
+
 function uploadProfile(buffer) {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
@@ -14,6 +24,15 @@ function uploadProfile(buffer) {
     );
     stream.end(buffer);
   });
+}
+
+async function deleteFromCloudinary(publicId) {
+  if (!publicId) return;
+  try {
+    await cloudinary.uploader.destroy(publicId);
+  } catch (err) {
+    console.error("Failed to remove old Cloudinary image:", err.message);
+  }
 }
 
 function pickStudentFields(body = {}) {
@@ -36,7 +55,7 @@ async function getStudents(req, res) {
   }
 
   const students = await Student.find(filter).sort({ createdAt: -1 });
-  res.json({ success: true, data: students });
+  res.json({ success: true, count: students.length, data: students });
 }
 
 async function getStudentById(req, res) {
@@ -48,31 +67,48 @@ async function getStudentById(req, res) {
 }
 
 async function createStudent(req, res) {
-  const profileFile = req.files?.profile?.[0] || req.files?.Profile?.[0];
-  if (!profileFile) {
-    return res.status(400).json({ success: false, message: "Profile image is required. Use the file field name 'profile' or 'Profile'." });
+  const profileFile = getUploadedProfileFile(req);
+  const payload = pickStudentFields(req.body);
+
+  if (profileFile) {
+    const profile = await uploadProfile(profileFile.buffer);
+    payload.profile = profile;
+    payload.profile_image = profile.url;
   }
 
-  const profile = await uploadProfile(profileFile.buffer);
-  const student = await Student.create({
-    ...pickStudentFields(req.body),
-    profile,
-  });
+  const student = await Student.create(payload);
   res.status(201).json({ success: true, data: student });
 }
 
 async function updateStudent(req, res) {
+  const existing = await Student.findById(req.params.id);
+  if (!existing) {
+    return res.status(404).json({ success: false, message: "Student not found" });
+  }
+
   const updates = pickStudentFields(req.body);
+  const profileFile = getUploadedProfileFile(req);
+  const removeImage = req.body?.remove_image === "true" || req.body?.remove_image === true;
+
+  if (profileFile) {
+    const profile = await uploadProfile(profileFile.buffer);
+    await deleteFromCloudinary(existing.profile?.publicId);
+    updates.profile = profile;
+    updates.profile_image = profile.url;
+  } else if (removeImage) {
+    await deleteFromCloudinary(existing.profile?.publicId);
+    updates.profile = { url: "", publicId: "" };
+    updates.profile_image = "";
+  }
+
   if (Object.keys(updates).length === 0) {
     return res.status(400).json({ success: false, message: "No valid fields provided to update" });
   }
+
   const student = await Student.findByIdAndUpdate(req.params.id, updates, {
     returnDocument: "after",
     runValidators: true,
   });
-  if (!student) {
-    return res.status(404).json({ success: false, message: "Student not found" });
-  }
   res.json({ success: true, data: student });
 }
 
@@ -81,6 +117,7 @@ async function deleteStudent(req, res) {
   if (!student) {
     return res.status(404).json({ success: false, message: "Student not found" });
   }
+  await deleteFromCloudinary(student.profile?.publicId);
   res.json({ success: true, message: "Student deleted successfully", id: student._id });
 }
 

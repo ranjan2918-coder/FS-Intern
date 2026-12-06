@@ -17,6 +17,7 @@
   "scripts": {
     "start": "npm --prefix studentAPI start",
     "dev": "npm --prefix studentAPI run dev",
+    "frontend:dev": "npm --prefix student-frontend run dev",
     "react:dev": "npm --prefix react/react-proj run dev",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
